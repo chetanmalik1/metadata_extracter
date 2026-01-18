@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Metadata Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Ubuntu', 'DejaVu Sans', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #00bcd4;
+        }
+        
+        .header h1 {
+            font-size: 2.8rem;
+            color: #00bcd4;
+            text-shadow: 0 2px 10px rgba(0, 188, 212, 0.5);
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #b0b0b0;
+            font-size: 1.1rem;
+        }
+        
+        .author {
+            color: #00bcd4;
+            font-weight: bold;
+            margin-top: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .upload-section {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px dashed #00bcd4;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin: 30px 0;
+            transition: all 0.3s;
+        }
+        
+        .upload-section:hover {
+            background: rgba(0, 188, 212, 0.1);
+            border-color: #00e5ff;
+        }
+        
+        .upload-icon {
+            font-size: 4rem;
+            color: #00bcd4;
+            margin-bottom: 20px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(45deg, #00bcd4, #0097a7);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: transform 0.2s;
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 188, 212, 0.4);
+        }
+        
+        .preview-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .thumbnail {
+            max-width: 300px;
+            max-height: 300px;
+            border-radius: 10px;
+            border: 3px solid #00bcd4;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .results-section {
+            margin-top: 40px;
+        }
+        
+        .section-title {
+            color: #00bcd4;
+            font-size: 1.5rem;
+            margin: 25px 0 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 188, 212, 0.3);
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .info-card {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #00bcd4;
+        }
+        
+        .info-label {
+            color: #b0b0b0;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            color: #ffffff;
+            font-weight: 500;
+            word-break: break-all;
+        }
+        
+        .exif-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        
+        .exif-table th, .exif-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .exif-table th {
+            background: rgba(0, 188, 212, 0.2);
+            color: #00bcd4;
+        }
+        
+        .exif-table tr:hover {
+            background: rgba(0, 188, 212, 0.1);
+        }
+        
+        .gps-warning {
+            background: rgba(255, 87, 34, 0.2);
+            border: 1px solid #ff5722;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .warning-title {
+            color: #ff5722;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .gps-link {
+            color: #00bcd4;
+            text-decoration: none;
+        }
+        
+        .gps-link:hover {
+            text-decoration: underline;
+        }
+        
+        .camera-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .camera-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .security-issues {
+            margin-top: 30px;
+        }
+        
+        .issue-card {
+            background: rgba(255, 87, 34, 0.1);
+            border-left: 4px solid #ff5722;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .issue-type {
+            color: #ff5722;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .issue-details {
+            color: #b0b0b0;
+            font-size: 0.9rem;
+            margin: 5px 0;
+        }
+        
+        .json-viewer {
+            background: #1a1a1a;
+            color: #00ff88;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.9rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid #00bcd4;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .control-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .clear-btn {
+            background: rgba(255, 87, 34, 0.2);
+            color: #ff5722;
+        }
+        
+        .clear-btn:hover {
+            background: rgba(255, 87, 34, 0.3);
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #b0b0b0;
+            font-size: 0.9rem;
+        }
+        
+        .error-box {
+            background: rgba(255, 87, 34, 0.2);
+            border: 1px solid #ff5722;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .success-box {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid #4caf50;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-section {
+                padding: 20px;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 Image Metadata Analyzer</h1>
+            <p>Extract ALL metadata from images - EXIF, GPS, Camera info, Security analysis</p>
+            <p class="author">Built by CHETAN MALIK </p>
+        </div>
+        
+        <div class="upload-section" id="dropArea">
+            <div class="upload-icon">🖼️</div>
+            <h2>Upload Image File</h2>
+            <p style="color: #b0b0b0; margin: 15px 0;">
+                Supports: JPG, PNG, TIFF, WEBP, BMP, GIF<br>
+                Drag & drop or click to browse
+            </p>
+            <input type="file" id="fileInput" class="file-input" accept=".jpg,.jpeg,.png,.tiff,.tif,.webp,.bmp,.gif">
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                Choose Image File
+            </button>
+        </div>
+        
+        <div id="previewArea" style="display: none;">
+            <div class="preview-container">
+                <h3 class="section-title">Image Preview</h3>
+                <img id="imagePreview" class="thumbnail" src="" alt="Preview">
+            </div>
+        </div>
+        
+        <div id="resultsArea" style="display: none;">
+            <!-- Results will be populated here by JavaScript -->
+        </div>
+        
+        <div id="loadingArea" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Analyzing image metadata...</p>
+        </div>
+        
+        <div class="controls">
+            <button class="control-btn clear-btn" onclick="clearAllFiles()">
+                🗑️ Clear All Files
+            </button>
+            <button class="control-btn" onclick="location.reload()" style="background: rgba(0, 188, 212, 0.2); color: #00bcd4;">
+                🔄 New Analysis
+            </button>
+        </div>
+        
+        <div class="footer">
+            <p>Debian Image Metadata Analyzer v1.0 | For security and forensic analysis</p>
+            <p style="margin-top: 5px; font-size: 0.8rem;">
+                Always ensure you have permission to analyze images. Use responsibly Please ( 😭) 
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        const dropArea = document.getElementById('dropArea');
+        const fileInput = document.getElementById('fileInput');
+        const previewArea = document.getElementById('previewArea');
+        const resultsArea = document.getElementById('resultsArea');
+        const loadingArea = document.getElementById('loadingArea');
+        const imagePreview = document.getElementById('imagePreview');
+        
+        // Drag and drop
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.style.background = 'rgba(0, 188, 212, 0.2)';
+            dropArea.style.borderColor = '#00e5ff';
+        });
+        
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.style.background = '';
+            dropArea.style.borderColor = '#00bcd4';
+        });
+        
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.style.background = '';
+            dropArea.style.borderColor = '#00bcd4';
+            
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileUpload();
+            }
+        });
+        
+        fileInput.addEventListener('change', handleFileUpload);
+        
+        async function handleFileUpload() {
+            const file = fileInput.files[0];
+            if (!file) return;
+            
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imagePreview.src = e.target.result;
+                previewArea.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+            
+            // Show loading
+            loadingArea.style.display = 'block';
+            resultsArea.style.display = 'none';
+            
+            // Upload and analyze
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                loadingArea.style.display = 'none';
+                
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data.results);
+                }
+                
+            } catch (error) {
+                loadingArea.style.display = 'none';
+                showError('Upload failed: ' + error.message);
+            }
+        }
+        
+        function displayResults(results) {
+            let html = `
+                <div class="results-section">
+                    <div class="success-box">
+                        <h3>✅ Analysis Complete</h3>
+                        <p>${results.file_info.filename} • ${results.file_info.size_human}</p>
+                    </div>
+            `;
+            
+            // File Information
+            html += `<h3 class="section-title">📄 File Information</h3>`;
+            html += `<div class="info-grid">`;
+            for (const [key, value] of Object.entries(results.file_info)) {
+                if (key !== 'filename' && key !== 'filepath') {
+                    html += `
+                        <div class="info-card">
+                            <div class="info-label">${key.replace('_', ' ').toUpperCase()}</div>
+                            <div class="info-value">${value}</div>
+                        </div>
+                    `;
+                }
+            }
+            html += `</div>`;
+            
+            // Image Properties
+            html += `<h3 class="section-title">🖼️ Image Properties</h3>`;
+            html += `<div class="info-grid">`;
+            for (const [key, value] of Object.entries(results.image_properties)) {
+                html += `
+                    <div class="info-card">
+                        <div class="info-label">${key.replace('_', ' ').toUpperCase()}</div>
+                        <div class="info-value">${value}</div>
+                    </div>
+                `;
+            }
+            html += `</div>`;
+            
+            // GPS Data (if exists)
+            if (Object.keys(results.gps_data).length > 0) {
+                html += `<h3 class="section-title">📍 GPS Location Data</h3>`;
+                html += `<div class="gps-warning">`;
+                html += `<div class="warning-title">⚠️ WARNING: Image contains GPS coordinates!</div>`;
+                html += `<div class="info-grid">`;
+                for (const [key, value] of Object.entries(results.gps_data)) {
+                    html += `
+                        <div class="info-card">
+                            <div class="info-label">${key.replace('_', ' ').toUpperCase()}</div>
+                            <div class="info-value">${value}</div>
+                        </div>
+                    `;
+                }
+                html += `</div>`;
+                html += `</div>`;
+            }
+            
+            // Camera Information
+            html += `<h3 class="section-title">📷 Camera Information</h3>`;
+            html += `<div class="camera-grid">`;
+            for (const [key, value] of Object.entries(results.camera_info)) {
+                if (value !== 'Unknown') {
+                    html += `
+                        <div class="camera-item">
+                            <div class="info-label">${key.replace('_', ' ').toUpperCase()}</div>
+                            <div class="info-value">${value}</div>
+                        </div>
+                    `;
+                }
+            }
+            html += `</div>`;
+            
+            // Security Issues
+            if (results.security_issues.length > 0) {
+                html += `<h3 class="section-title">🔒 Security Issues Found</h3>`;
+                html += `<div class="security-issues">`;
+                results.security_issues.forEach(issue => {
+                    html += `
+                        <div class="issue-card">
+                            <div class="issue-type">${issue.type}</div>
+                            <div class="issue-details">${issue.description}</div>
+                            <div class="issue-details"><strong>Details:</strong> ${issue.details}</div>
+                            <div class="issue-details"><strong>Recommendation:</strong> ${issue.recommendation}</div>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+            }
+            
+            // EXIF Data Table
+            html += `<h3 class="section-title">🔍 Complete EXIF Metadata</h3>`;
+            html += `<div style="overflow-x: auto;">`;
+            html += `<table class="exif-table">`;
+            html += `<thead><tr><th>Tag</th><th>Value</th></tr></thead>`;
+            html += `<tbody>`;
+            
+            for (const [tag, value] of Object.entries(results.exif_data)) {
+                html += `<tr>`;
+                html += `<td><strong>${tag}</strong></td>`;
+                html += `<td>${value}</td>`;
+                html += `</tr>`;
+            }
+            
+            html += `</tbody></table></div>`;
+            
+            // Raw JSON View
+            html += `<h3 class="section-title">📊 Raw JSON Data</h3>`;
+            html += `<div class="json-viewer">`;
+            html += `<pre>${JSON.stringify(results, null, 2)}</pre>`;
+            html += `</div>`;
+            
+            html += `</div>`; // Close results-section
+            
+            resultsArea.innerHTML = html;
+            resultsArea.style.display = 'block';
+            
+            // Scroll to results
+            resultsArea.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function showError(message) {
+            resultsArea.innerHTML = `
+                <div class="error-box">
+                    <h3>❌ Error</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+            resultsArea.style.display = 'block';
+        }
+        
+        async function clearAllFiles() {
+            if (confirm('Delete all uploaded files from server?')) {
+                try {
+                    const response = await fetch('/cleanup', {
+                        method: 'POST'
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        alert('All files cleared from server');
+                        location.reload();
+                    }
+                } catch (error) {
+                    alert('Error clearing files: ' + error.message);
+                }
+            }
+        }
+        
+        // Check server health on load
+        fetch('/health')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Server status:', data);
+            });
+    </script>
+</body>
+</html>
